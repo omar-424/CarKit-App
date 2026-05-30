@@ -10,7 +10,7 @@ import { Platform,
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { CenteredHeader } from '@/components';
+import { CenteredHeader, GradientButton } from '@/components';
 import FormInput from '@/components/common/FormInput';
 import { BorderRadius, FontSizes, Fonts, Shadows, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -46,6 +46,7 @@ export default function AddEmployeeScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
+  const [submitting, setSubmitting] = useState(false);
   const [services, setServices] = useState<EmergencyServiceOption[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
   const [form, setForm] = useState({ full_name: '', phone: '', password: '' });
@@ -69,17 +70,32 @@ export default function AddEmployeeScreen() {
   };
 
   const submit = async () => {
+    if (!form.full_name.trim()) {
+      showToast('warning', 'Missing Fields', 'Please enter employee name.');
+      return;
+    }
+    if (!form.phone.trim()) {
+      showToast('warning', 'Missing Fields', 'Please enter employee phone number.');
+      return;
+    }
+    if (!form.password.trim()) {
+      showToast('warning', 'Missing Fields', 'Please enter password.');
+      return;
+    }
     if (selected.length === 0) {
       showToast('warning', 'Emergency Services', 'Assign at least one emergency service.');
       return;
     }
 
+    setSubmitting(true);
     try {
       await emergencyService.createEmployee({ ...form, service_ids: selected });
       showToast('success', 'Employee Added', 'Emergency employee can now log in.');
       router.back();
     } catch {
       showToast('error', 'Employee', 'Could not create employee.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -156,9 +172,12 @@ export default function AddEmployeeScreen() {
             );
           })}
         </View>
-        <Pressable style={[styles.submit, { backgroundColor: colors.pink }]} onPress={submit}>
-          <Text style={styles.submitText}>Create Employee</Text>
-        </Pressable>
+        <GradientButton
+          title="Create Employee"
+          onPress={submit}
+          loading={submitting}
+          style={{ marginTop: Spacing.lg }}
+        />
       </ScrollView>
     </View>
   );
